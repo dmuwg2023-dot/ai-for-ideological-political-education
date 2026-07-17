@@ -1,0 +1,1 @@
+Trigger temporary Word artifact generation for the cleaned Feng Zhongkui speech transcript.
