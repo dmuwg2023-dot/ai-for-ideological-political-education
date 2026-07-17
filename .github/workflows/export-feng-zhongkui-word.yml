@@ -1,0 +1,118 @@
+name: Export Feng Zhongkui Word artifact
+
+on:
+  pull_request:
+    paths:
+      - 'tmp/feng-zhongkui-trigger.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-word-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install document dependency
+        run: python -m pip install --disable-pip-version-check python-docx
+
+      - name: Build DOCX and unpack package
+        shell: bash
+        run: |
+          cat > /tmp/build_feng_zhongkui.py <<'PY'
+          from pathlib import Path
+          from docx import Document
+          from docx.shared import Pt, Cm
+          from docx.enum.text import WD_ALIGN_PARAGRAPH
+          from docx.oxml.ns import qn
+
+          title = '冯钟葵先生在纪念冯增昭先生百年诞辰活动上的发言（录音整理稿）'
+          author = '冯钟葵'
+          paragraphs = [
+              ('salutation', '尊敬的金校长，尊敬的王院士，各位领导、各位专家、各位同学：'),
+              ('noindent', '大家上午好！'),
+              ('body', '今天，我们齐聚石油大学，共同参加古地理学发展及冯增昭精神研讨会，见证冯增昭精神奖学金的正式启动。我作为冯增昭教授的家属，能够受邀站在这里，首先感到非常欣慰，同时也充满了感激和荣光。'),
+              ('body', '首先，我代表我们全家，向长期以来关心、支持和敬重我父亲的学校领导、学界前辈和同仁同事，以及在校的老师和同学们，致以最诚挚的感谢和崇高的敬意。谢谢大家！'),
+              ('body', '今年是我父亲的百年诞辰。作为我国著名的沉积学家、定量岩相古地理学的开拓者、李四光地质科学奖获得者，我父亲一直扎根地质领域，深耕沉积学和古地理学，潜心科研与教书育人70余载，始终笃信“驽马十驾，功在不舍”。'),
+              ('body', '他翻译了270余万字的国外沉积学著作，创立了具有中国特色的“单因素分析、多因素综合作图法”，为我国碳酸盐岩沉积学和岩相古地理学的奠基、石油地质勘探事业的发展作出了开创性贡献，把全部心血奉献给了祖国的教育事业和石油地质勘探事业。'),
+              ('body', '最让我们家属感动的是，今天，石油大学高瞻远瞩、尊师重教，设立了冯增昭精神奖励基金。这不仅是对我父亲毕生严谨治学、教书育人的最高肯定，更是石油大学赓续科学家精神、传承优良文脉的生动实践。'),
+              ('body', '基金承载的远远不止对我父亲个人的纪念，更是一份沉甸甸的精神接力和薪火赓续。它聚焦奖励地质学子，激励优秀学术成果，扶持青年科学人才，正是对我父亲一生爱生育人、兴学报国初心的最好延续，让老一辈地质人扎根大地、求真务实、潜心治学、为国奉献的品格能够长久传承下去，助力能源强国建设，让地质学和古地理学的火种生生不息。'),
+              ('body', '我看了一下日程，下面还有冯增昭教授百年诞辰专题展、学术研讨会和舞台剧演出。石油大学用多元的形式致敬前辈、传递精神，让我们深切地看到石油大学校园里前辈治学报国、青年接力奋进的动人传承。'),
+              ('body', '作为家属，我们也将心怀感激，全力配合学校的各项工作，用心守护好这份精神阵地，支持基金规范运行、稳步发展，让基金惠及更多的地学学子与古地理研究者。'),
+              ('body', '也真诚地在这里寄语广大青年同学，以老一辈地学家的精神为榜样，心怀家国、脚踏实地，把论文写在祖国的山河大地上，让青春奋斗融入地质强国、能源报国的伟大事业当中。'),
+              ('body', '最后，衷心祝愿石油大学事业蒸蒸日上、再创辉煌！愿各位师长、同仁工作顺遂、桃李芬芳！祝各位青年学子不负韶华、学业有成！'),
+              ('noindent', '谢谢大家！'),
+          ]
+
+          doc = Document()
+          section = doc.sections[0]
+          section.top_margin = Cm(2.54)
+          section.bottom_margin = Cm(2.54)
+          section.left_margin = Cm(3.0)
+          section.right_margin = Cm(3.0)
+
+          normal = doc.styles['Normal']
+          normal.font.name = 'Times New Roman'
+          normal._element.rPr.rFonts.set(qn('w:eastAsia'), '宋体')
+          normal.font.size = Pt(12)
+
+          p = doc.add_paragraph()
+          p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+          p.paragraph_format.space_after = Pt(6)
+          r = p.add_run(title)
+          r.bold = True
+          r.font.name = 'Times New Roman'
+          r._element.rPr.rFonts.set(qn('w:eastAsia'), '方正小标宋简体')
+          r.font.size = Pt(18)
+
+          p = doc.add_paragraph()
+          p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+          p.paragraph_format.space_after = Pt(12)
+          r = p.add_run(author)
+          r.font.name = 'Times New Roman'
+          r._element.rPr.rFonts.set(qn('w:eastAsia'), '楷体')
+          r.font.size = Pt(14)
+
+          for kind, text in paragraphs:
+              p = doc.add_paragraph()
+              p.paragraph_format.line_spacing = 1.5
+              p.paragraph_format.space_before = Pt(0)
+              p.paragraph_format.space_after = Pt(0)
+              if kind == 'body':
+                  p.paragraph_format.first_line_indent = Cm(0.74)
+              r = p.add_run(text)
+              r.font.name = 'Times New Roman'
+              r._element.rPr.rFonts.set(qn('w:eastAsia'), '宋体')
+              r.font.size = Pt(12)
+
+          out_dir = Path('out')
+          out_dir.mkdir(exist_ok=True)
+          out_path = out_dir / 'feng-zhongkui-speech.docx'
+          doc.save(out_path)
+          print(out_path)
+          PY
+          python /tmp/build_feng_zhongkui.py
+          rm -rf artifact_docx
+          mkdir -p artifact_docx
+          python - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('out/feng-zhongkui-speech.docx') as z:
+              z.extractall('artifact_docx')
+          PY
+
+      - name: Upload DOCX package as artifact ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: feng-zhongkui-word-package
+          path: artifact_docx/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
